@@ -1,0 +1,35 @@
+/*
+ * Stands in for OpenSSH's includes.h so the vendored OpenSSH sources build
+ * unmodified. Must stay free of OpenSSL and of Ruby headers.
+ */
+#ifndef NET_SSH_EXT_INCLUDES_H
+#define NET_SSH_EXT_INCLUDES_H
+
+#include "extconf.h"
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#if defined(__APPLE__)
+#include <libkern/OSByteOrder.h>
+#define htobe32(x) OSSwapHostToBigInt32(x)
+#elif defined(__linux__) || defined(__CYGWIN__)
+#include <endian.h>
+#else
+#include <sys/endian.h>
+#endif
+
+#define USE_MLKEM768X25519 1
+
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && \
+    !defined(__NetBSD__) && !defined(__DragonFly__)
+void net_ssh_ext_random_buf(void *buf, size_t len);
+#define arc4random_buf net_ssh_ext_random_buf
+#endif
+
+void net_ssh_ext_explicit_bzero(void *buf, size_t len);
+#define explicit_bzero net_ssh_ext_explicit_bzero
+
+#endif

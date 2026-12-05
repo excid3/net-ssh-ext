@@ -1,0 +1,155 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Keeps ext/net_ssh_ext/vendor/openssh/ byte-for-byte in sync with openssh-portable.
+#
+#   script/update-openssh TAG        fetch every file listed in UPSTREAM.yml at TAG, rewrite the manifest, show the diff
+#   script/update-openssh --check    compare our files with the latest release; exit 1 if any changed upstream
+#   script/update-openssh --check TAG
+#   script/update-openssh --verify   offline: exit 1 if a vendored file no longer matches its recorded checksum
+#
+# To vendor another file, add an entry with `path` and `upstream_path` to UPSTREAM.yml and run an update.
+
+require 'digest'
+require 'fileutils'
+require 'net/http'
+require 'open3'
+require 'optparse'
+require 'uri'
+require 'yaml'
+
+class UpdateOpenSSH
+  REPOSITORY = 'https://github.com/openssh/openssh-portable'
+  RAW_BASE = 'https://raw.githubusercontent.com/openssh/openssh-portable'
+  ROOT = File.expand_path('..', __dir__)
+  VENDOR_DIR = File.join(ROOT, 'ext/net_ssh_ext/vendor/openssh')
+  MANIFEST_HEADER = <<~HEADER
+    # Files copied byte-for-byte from #{REPOSITORY}.
+    # Written by script/update-openssh; never edit the vendored files themselves.
+  HEADER
+  RELEASE_TAG = /\AV_(\d+)_(\d+)_P(\d+)\z/
+
+  def initialize(stdout: $stdout, vendor_dir: VENDOR_DIR)
+    @out = stdout
+    @vendor_dir = vendor_dir
+  end
+
+  def update(tag)
+    commit = resolve_tag(tag)
+    entries = manifest.map do |entry|
+      body = fetch(commit, entry['upstream_path']) or abort "#{entry['upstream_path']} does not exist at #{tag}"
+      local = File.join(@vendor_dir, entry['path'])
+      FileUtils.mkdir_p(File.dirname(local))
+      File.binwrite(local, body)
+      entry.merge('tag' => tag, 'commit' => commit, 'sha256' => Digest::SHA256.hexdigest(body))
+    end
+    write_manifest(entries)
+    @out.puts "Updated #{entries.size} files to #{tag} (#{commit})"
+    git('--no-pager', 'diff', '--stat', '--', @vendor_dir)
+    git('--no-pager', 'diff', '--', @vendor_dir)
+    0
+  end
+
+  def check(tag = nil)
+    tag ||= latest_release_tag
+    commit = resolve_tag(tag)
+    @out.puts "Comparing with #{tag} (#{commit})"
+    problems = local_mismatches
+    manifest.each do |entry|
+      body = fetch(commit, entry['upstream_path'])
+      status =
+        if body.nil?
+          problems << entry
+          "MISSING at #{tag} (we have #{entry['tag']}); the vendored file list needs review"
+        elsif Digest::SHA256.hexdigest(body) != entry['sha256']
+          problems << entry
+          "CHANGED at #{tag} (we have #{entry['tag']})"
+        else
+          "same as #{entry['tag']}"
+        end
+      @out.puts "  #{entry['upstream_path']}: #{status}"
+    end
+    @out.puts(problems.empty? ? 'Up to date.' : "Run: script/update-openssh #{tag}")
+    problems.empty? ? 0 : 1
+  end
+
+  def verify
+    mismatches = local_mismatches
+    @out.puts "All #{manifest.size} vendored files match UPSTREAM.yml." if mismatches.empty?
+    mismatches.empty? ? 0 : 1
+  end
+
+  private
+
+  def manifest_path
+    File.join(@vendor_dir, 'UPSTREAM.yml')
+  end
+
+  def manifest
+    @manifest ||= YAML.safe_load(File.read(manifest_path)).fetch('files')
+  end
+
+  def write_manifest(entries)
+    File.write(manifest_path, MANIFEST_HEADER + { 'repository' => REPOSITORY, 'files' => entries }.to_yaml)
+  end
+
+  def local_mismatches
+    manifest.reject do |entry|
+      local = File.join(@vendor_dir, entry['path'])
+      ok = File.exist?(local) && Digest::SHA256.file(local).hexdigest == entry['sha256']
+      @out.puts "  #{entry['path']}: local copy differs from recorded sha256" unless ok
+      ok
+    end
+  end
+
+  def latest_release_tag
+    ls_remote(%w[--tags --refs], ['refs/tags/V_*']).keys
+      .map { |ref| ref.delete_prefix('refs/tags/') }
+      .select { |tag| tag.match?(RELEASE_TAG) }
+      .max_by { |tag| tag.match(RELEASE_TAG).captures.map(&:to_i) } or abort 'no release tags found'
+  end
+
+  def resolve_tag(tag)
+    refs = ls_remote([], ["refs/tags/#{tag}", "refs/tags/#{tag}^{}"])
+    refs["refs/tags/#{tag}^{}"] || refs["refs/tags/#{tag}"] or abort "unknown tag #{tag}"
+  end
+
+  def ls_remote(options, patterns)
+    output, status = Open3.capture2('git', 'ls-remote', *options, REPOSITORY, *patterns)
+    abort 'git ls-remote failed' unless status.success?
+    output.lines.to_h { |line| line.split("\t").map(&:strip).reverse }
+  end
+
+  def fetch(commit, path)
+    response = Net::HTTP.get_response(URI("#{RAW_BASE}/#{commit}/#{path}"))
+    case response
+    when Net::HTTPSuccess then response.body.b
+    when Net::HTTPNotFound then nil
+    else abort "fetching #{path}@#{commit}: HTTP #{response.code}"
+    end
+  end
+
+  def git(*args)
+    system('git', '-C', ROOT, *args) or abort "git #{args.join(' ')} failed"
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  mode = :update
+  OptionParser.new do |opts|
+    opts.banner = 'Usage: script/update-openssh TAG | --check [TAG] | --verify'
+    opts.on('--check', 'Compare with the latest (or given) release') { mode = :check }
+    opts.on('--verify', 'Check vendored files against recorded checksums') { mode = :verify }
+  end.parse!
+
+  tool = UpdateOpenSSH.new
+  exit(
+    case mode
+    when :check then tool.check(ARGV.first)
+    when :verify then tool.verify
+    else
+      abort 'Usage: script/update-openssh TAG | --check [TAG] | --verify' unless ARGV.size == 1
+      tool.update(ARGV.first)
+    end
+  )
+end

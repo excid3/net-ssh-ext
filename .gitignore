@@ -1,0 +1,12 @@
+/tmp/
+/pkg/
+/Gemfile.lock
+/vendor/bundle/
+/.bundle/
+*.bundle
+*.so
+*.o
+*.dll
+*.gem
+mkmf.log
+.DS_Store
