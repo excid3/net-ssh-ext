@@ -1,0 +1,3 @@
+=== 0.1.0 / 05 Dec 2026
+
+* Initial release: ML-KEM-768 from OpenSSH 10.6p2's libcrux, used by net-ssh for mlkem768x25519-sha256 [mfazekas]
