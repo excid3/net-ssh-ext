@@ -1,0 +1,25 @@
+# Files copied byte-for-byte from https://github.com/openssh/openssh-portable.
+# Written by script/update-openssh; never edit the vendored files themselves.
+---
+repository: https://github.com/openssh/openssh-portable
+files:
+- path: libcrux-mlkem-mldsa.c
+  upstream_path: libcrux-mlkem-mldsa.c
+  tag: V_10_6_P2
+  commit: d449e662b6b8b8cb20e852d8084c269af1c5e8f1
+  sha256: aee509b8a767aa487b2c22d0e2f88de5bd062c766a0dc6454d7e2ae65e19774a
+- path: libcrux_internal.h
+  upstream_path: libcrux_internal.h
+  tag: V_10_6_P2
+  commit: d449e662b6b8b8cb20e852d8084c269af1c5e8f1
+  sha256: 4e5d912e00ac0f585f29d7735fc547d0b7d2ceb134129c1074d3bc4892f79290
+- path: LICENCE
+  upstream_path: LICENCE
+  tag: V_10_6_P2
+  commit: d449e662b6b8b8cb20e852d8084c269af1c5e8f1
+  sha256: 5bb5b160726ef5756e4f32fe95b35249c294962419650f48d05134b486d27ccb
+- path: regress/unittests/crypto/test_mlkem.c
+  upstream_path: regress/unittests/crypto/test_mlkem.c
+  tag: V_10_6_P2
+  commit: d449e662b6b8b8cb20e852d8084c269af1c5e8f1
+  sha256: e446e42cfa811857e29498140853ab7a2fc794fec37573e2892fe10ee94c9445
