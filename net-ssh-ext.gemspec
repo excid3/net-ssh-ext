@@ -6,6 +6,11 @@ Gem::Specification.new do |spec|
   spec.authors = ['Miklós Fazekas']
   spec.email = ['mfazekas@szemafor.com']
 
+  if ENV['NET_SSH_BUILDGEM_SIGNED']
+    spec.cert_chain = ['net-ssh-public_cert.pem']
+    spec.signing_key = '/mnt/gem/net-ssh-private_key.pem'
+  end
+
   spec.summary = 'Optional native extension for net-ssh: post-quantum and other crypto primitives from OpenSSH'
   spec.description = 'Native code that net-ssh uses when installed: ML-KEM-768 for the mlkem768x25519-sha256 ' \
                      'key exchange, built from unmodified OpenSSH sources without OpenSSL.'
@@ -18,7 +23,7 @@ Gem::Specification.new do |spec|
     'rubygems_mfa_required' => 'true'
   }
 
-  spec.files = Dir['lib/**/*.rb', 'ext/**/*.{c,h,rb}', 'ext/**/vendor/openssh/{LICENCE,UPSTREAM.yml}', 'README.md', 'LICENSE']
+  spec.files = Dir['lib/**/*.rb', 'ext/**/*.{c,h,rb}', 'ext/**/vendor/openssh/{LICENCE,UPSTREAM.yml}', 'README.md', 'CHANGES.txt', 'LICENSE']
                  .reject { |f| f.include?('/regress/') }
   spec.extensions = ['ext/net_ssh_ext/extconf.rb']
   spec.require_paths = ['lib']
