@@ -2,13 +2,14 @@
 
 VALUE mNetSSHExt;
 
+/* Converts *str with to_str in place so callers read the converted string. */
 void
-net_ssh_ext_check_length(VALUE str, long expected, const char *what)
+net_ssh_ext_check_length(VALUE *str, long expected, const char *what)
 {
-	StringValue(str);
-	if (RSTRING_LEN(str) != expected)
+	StringValue(*str);
+	if (RSTRING_LEN(*str) != expected)
 		rb_raise(rb_eArgError, "%s must be %ld bytes, got %ld", what,
-		    expected, RSTRING_LEN(str));
+		    expected, RSTRING_LEN(*str));
 }
 
 void

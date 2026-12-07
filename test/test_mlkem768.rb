@@ -2,6 +2,7 @@ require 'test_helper'
 require 'openssl'
 
 class TestMLKEM768 < Minitest::Test
+  StringLike = Struct.new(:to_str)
   MLKEM768 = Net::SSH::Ext::MLKEM768
   OPENSSH_KAT_SOURCE = File.expand_path('../ext/net_ssh_ext/vendor/openssh/regress/unittests/crypto/test_mlkem.c', __dir__)
 
@@ -41,6 +42,19 @@ class TestMLKEM768 < Minitest::Test
     assert_raises(ArgumentError) { MLKEM768.decapsulate(ct, sk[0..-2]) }
     assert_raises(ArgumentError) { MLKEM768.keypair_from_seed('short') }
     assert_raises(TypeError) { MLKEM768.encapsulate(nil) }
+  end
+
+  # Arguments are converted with to_str, and the C code must read the converted strings
+  def test_accepts_objects_that_convert_to_strings
+    key = MLKEM768::KeyPair.generate
+    ciphertext, secret = MLKEM768.encapsulate(StringLike.new(key.public_key))
+    assert_equal secret, MLKEM768.decapsulate(StringLike.new(ciphertext), StringLike.new(key.secret_key))
+
+    seed = "\x01".b * MLKEM768::KEYPAIR_SEED_BYTES
+    assert_equal MLKEM768::KeyPair.from_seed(seed).public_key, MLKEM768::KeyPair.from_seed(StringLike.new(seed)).public_key
+
+    enc_seed = "\x02".b * MLKEM768::ENCAPSULATION_SEED_BYTES
+    assert_equal MLKEM768.encapsulate_with_seed(key.public_key, enc_seed), MLKEM768.encapsulate_with_seed(key.public_key, StringLike.new(enc_seed))
   end
 
   def test_rejects_public_key_with_out_of_range_coefficients
