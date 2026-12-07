@@ -7,6 +7,7 @@
 
 #include "extconf.h"
 
+#include <sys/types.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -24,6 +25,13 @@
 #endif
 
 #define USE_MLKEM768X25519 1
+#define USE_SNTRUP761X25519 1
+
+/* For openbsd-compat/sha2.c, which marks its functions for OpenBSD's libc */
+#define DEF_WEAK(x)
+#if !defined(__OpenBSD__)
+#define __bounded__(x, y, z)
+#endif
 
 #if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && \
     !defined(__NetBSD__) && !defined(__DragonFly__)

@@ -21,4 +21,5 @@ Init_net_ssh_ext(void)
 	mNetSSHExt = rb_define_module_under(mSSH, "Ext");
 
 	Init_net_ssh_ext_mlkem768();
+	Init_net_ssh_ext_sntrup761();
 }

@@ -9,19 +9,24 @@ speed. Crypto primitives taken unmodified from OpenSSH come first; they do not n
 Add `net-ssh-ext` to your Gemfile next to `net-ssh`. net-ssh tries `require 'net/ssh/ext'` and, if
 that works, enables what depends on it, the same way it handles `ed25519` and `bcrypt_pbkdf`.
 Without the gem nothing changes; for ML-KEM-768 net-ssh falls back to an `openssl` gem with KEM
-support when there is one.
+support when there is one. OpenSSL has no sntrup761, so `sntrup761x25519-sha512` needs this gem.
 
 ## Primitives
 
 | Module                    | Algorithm             | Used by net-ssh for         |
 | ------------------------- | --------------------- | --------------------------- |
 | `Net::SSH::Ext::MLKEM768` | ML-KEM-768 (FIPS 203) | `mlkem768x25519-sha256` kex |
+| `Net::SSH::Ext::SNTRUP761` | Streamlined NTRU Prime sntrup761 | `sntrup761x25519-sha512` kex, also named `sntrup761x25519-sha512@openssh.com` |
 
 ```ruby
 require 'net/ssh/ext'
 
 key = Net::SSH::Ext::MLKEM768::KeyPair.generate                    # public key 1184, secret key 2400 bytes
 ciphertext, secret = Net::SSH::Ext::MLKEM768.encapsulate(key.public_key)  # 1088, 32 bytes
+key.decapsulate(ciphertext) == secret                               # => true
+
+key = Net::SSH::Ext::SNTRUP761::KeyPair.generate                   # public key 1158, secret key 1763 bytes
+ciphertext, secret = Net::SSH::Ext::SNTRUP761.encapsulate(key.public_key) # 1039, 32 bytes
 key.decapsulate(ciphertext) == secret                               # => true
 ```
 
@@ -44,8 +49,11 @@ Ruby version and then refuse to install it. Update them (`gem update --system 3.
 
 `ext/net_ssh_ext/vendor/openssh/` holds files copied byte-for-byte from
 [openssh-portable](https://github.com/openssh/openssh-portable): `libcrux-mlkem-mldsa.c` and
-`libcrux_internal.h` (libcrux's formally verified ML-KEM/ML-DSA, as extracted by OpenSSH), OpenSSH's
-`LICENCE`, and `regress/unittests/crypto/test_mlkem.c`, whose known-answer vectors the tests read.
+`libcrux_internal.h` (libcrux's formally verified ML-KEM/ML-DSA, as extracted by OpenSSH),
+`sntrup761.c` (public domain), `openbsd-compat/sha2.c` and `openbsd-compat/bsd-sha2.h` (the SHA-512
+sntrup761 hashes with, as in an OpenSSH built without OpenSSL), OpenSSH's `LICENCE`, and
+`regress/unittests/crypto/test_mlkem.c`, whose known-answer vectors the tests read. OpenSSH ships no
+sntrup761 vectors; its tests are round trips here and interoperability with OpenSSH's sshd in net-ssh.
 `UPSTREAM.yml` records each file's upstream path, tag, commit and SHA-256. Currently `V_10_6_P2`.
 
 Never edit those files. The OpenSSH headers they include (`includes.h`, `log.h`, `crypto_api.h`) are

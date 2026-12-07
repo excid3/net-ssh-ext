@@ -1,6 +1,6 @@
 require 'mkmf'
 
-$INCFLAGS << " -I$(srcdir)/compat"
+$INCFLAGS << " -I$(srcdir)/compat -I$(srcdir)/vendor/openssh"
 $defs << '-DMISSING_BUILTIN_POPCOUNT=1' unless try_link('int main(void) { return __builtin_popcount(3u) - 2; }')
 
 # GCC 10 hits an internal compiler error vectorizing the vendored code at -O3.
