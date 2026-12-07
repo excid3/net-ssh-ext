@@ -15,7 +15,7 @@ keypair_from(int seeded, VALUE seed)
 	VALUE sk = rb_str_new(NULL, SK_BYTES);
 
 	if (seeded) {
-		net_ssh_ext_check_length(seed, KEYPAIR_SEED_BYTES, "seed");
+		net_ssh_ext_check_length(&seed, KEYPAIR_SEED_BYTES, "seed");
 		crypto_kem_mlkem768_keypair_seeded((uint8_t *)RSTRING_PTR(pk),
 		    (uint8_t *)RSTRING_PTR(sk), (const uint8_t *)RSTRING_PTR(seed));
 	} else {
@@ -46,9 +46,9 @@ encapsulate_with(VALUE pk, int seeded, VALUE seed)
 	VALUE ss = rb_str_new(NULL, SS_BYTES);
 	int r;
 
-	net_ssh_ext_check_length(pk, PK_BYTES, "public key");
+	net_ssh_ext_check_length(&pk, PK_BYTES, "public key");
 	if (seeded) {
-		net_ssh_ext_check_length(seed, ENC_SEED_BYTES, "seed");
+		net_ssh_ext_check_length(&seed, ENC_SEED_BYTES, "seed");
 		r = crypto_kem_mlkem768_enc_seeded((uint8_t *)RSTRING_PTR(ct),
 		    (uint8_t *)RSTRING_PTR(ss), (const uint8_t *)RSTRING_PTR(pk),
 		    (const uint8_t *)RSTRING_PTR(seed));
@@ -81,8 +81,8 @@ mlkem768_decapsulate(VALUE self, VALUE ct, VALUE sk)
 {
 	VALUE ss = rb_str_new(NULL, SS_BYTES);
 
-	net_ssh_ext_check_length(ct, CT_BYTES, "ciphertext");
-	net_ssh_ext_check_length(sk, SK_BYTES, "secret key");
+	net_ssh_ext_check_length(&ct, CT_BYTES, "ciphertext");
+	net_ssh_ext_check_length(&sk, SK_BYTES, "secret key");
 	crypto_kem_mlkem768_dec((uint8_t *)RSTRING_PTR(ss),
 	    (const uint8_t *)RSTRING_PTR(ct), (const uint8_t *)RSTRING_PTR(sk));
 	return ss;
