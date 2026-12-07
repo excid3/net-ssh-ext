@@ -15,6 +15,8 @@
 #if defined(__APPLE__)
 #include <libkern/OSByteOrder.h>
 #define htobe32(x) OSSwapHostToBigInt32(x)
+#elif defined(_WIN32)
+#define htobe32(x) __builtin_bswap32(x)
 #elif defined(__linux__) || defined(__CYGWIN__)
 #include <endian.h>
 #else
