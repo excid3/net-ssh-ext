@@ -25,7 +25,7 @@ sntrup761_encapsulate(VALUE self, VALUE pk)
 	VALUE ct = rb_str_new(NULL, CT_BYTES);
 	VALUE ss = rb_str_new(NULL, SS_BYTES);
 
-	net_ssh_ext_check_length(pk, PK_BYTES, "public key");
+	net_ssh_ext_check_length(&pk, PK_BYTES, "public key");
 	crypto_kem_sntrup761_enc((unsigned char *)RSTRING_PTR(ct),
 	    (unsigned char *)RSTRING_PTR(ss), (const unsigned char *)RSTRING_PTR(pk));
 	return rb_assoc_new(ct, ss);
@@ -37,8 +37,8 @@ sntrup761_decapsulate(VALUE self, VALUE ct, VALUE sk)
 {
 	VALUE ss = rb_str_new(NULL, SS_BYTES);
 
-	net_ssh_ext_check_length(ct, CT_BYTES, "ciphertext");
-	net_ssh_ext_check_length(sk, SK_BYTES, "secret key");
+	net_ssh_ext_check_length(&ct, CT_BYTES, "ciphertext");
+	net_ssh_ext_check_length(&sk, SK_BYTES, "secret key");
 	crypto_kem_sntrup761_dec((unsigned char *)RSTRING_PTR(ss),
 	    (const unsigned char *)RSTRING_PTR(ct), (const unsigned char *)RSTRING_PTR(sk));
 	return ss;

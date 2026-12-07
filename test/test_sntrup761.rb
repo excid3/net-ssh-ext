@@ -2,6 +2,7 @@ require 'test_helper'
 
 class TestSNTRUP761 < Minitest::Test
   SNTRUP761 = Net::SSH::Ext::SNTRUP761
+  StringLike = Struct.new(:to_str)
 
   def test_sizes
     assert_equal [1158, 1763, 1039, 32],
@@ -32,6 +33,13 @@ class TestSNTRUP761 < Minitest::Test
     ciphertext, secret = SNTRUP761.encapsulate(key.public_key)
     ciphertext.setbyte(0, ciphertext.getbyte(0) ^ 1)
     refute_equal secret, key.decapsulate(ciphertext)
+  end
+
+  # Arguments are converted with to_str, and the C code must read the converted strings
+  def test_accepts_objects_that_convert_to_strings
+    key = SNTRUP761::KeyPair.generate
+    ciphertext, secret = SNTRUP761.encapsulate(StringLike.new(key.public_key))
+    assert_equal secret, SNTRUP761.decapsulate(StringLike.new(ciphertext), StringLike.new(key.secret_key))
   end
 
   def test_rejects_wrong_lengths
