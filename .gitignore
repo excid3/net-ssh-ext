@@ -8,5 +8,6 @@
 *.o
 *.dll
 *.gem
+/VENDORED-NOTICES.txt
 mkmf.log
 .DS_Store

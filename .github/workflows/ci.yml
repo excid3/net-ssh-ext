@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, macos-latest]
-        ruby: ['2.6', '2.7', '3.0', '3.1', '3.2', '3.3', '3.4']
+        ruby: ['2.6', '2.7', '3.0', '3.1', '3.2', '3.3', '3.4', '4.0']
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -26,3 +26,15 @@ jobs:
       - run: bundle exec rake vendor:verify
       - run: bundle exec rake compile
       - run: bundle exec rake test
+
+  build-gems:
+    uses: ./.github/workflows/build-gems.yml
+    with:
+      ref: ${{ github.sha }}
+
+  test-gems:
+    needs: build-gems
+    uses: ./.github/workflows/test-gems.yml
+    with:
+      ref: ${{ github.sha }}
+      artifact: unsigned-gems

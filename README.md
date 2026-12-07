@@ -28,6 +28,18 @@ key.decapsulate(ciphertext) == secret                               # => true
 Each native piece is one C file plus one Ruby file (`ext/net_ssh_ext/mlkem768.c`,
 `lib/net/ssh/ext/mlkem768.rb`), all built into one extension, `net/ssh/ext/net_ssh_ext`.
 
+## Precompiled gems
+
+Releases include precompiled gems for Ruby 3.3, 3.4 and 4.0 on Linux (glibc and musl; x86_64 and aarch64), macOS
+(x86_64 and arm64) and Windows (x64-mingw-ucrt). The Linux ones need RubyGems 3.3.22 or newer. Anywhere else, or with
+`gem install net-ssh-ext --platform ruby`, the source gem is compiled, which needs a C compiler.
+
+RubyGems before 3.2 and Bundler before 2.2 (the ones in Ruby 2.6 and 2.7) pick a precompiled gem without checking its
+Ruby version and then refuse to install it. Update them (`gem update --system 3.3.27`), or ask for the source gem with
+`--platform ruby` or `bundle config set force_ruby_platform true`.
+
+`bundle exec rake native:dock:x86_64-linux-musl` builds one into `pkg/`; it needs Docker.
+
 ## Vendored OpenSSH sources
 
 `ext/net_ssh_ext/vendor/openssh/` holds files copied byte-for-byte from

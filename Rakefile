@@ -2,9 +2,38 @@ require 'bundler/gem_tasks'
 require 'rake/extensiontask'
 require 'rake/testtask'
 
+NATIVE_PLATFORMS = %w[
+  x86_64-linux-gnu aarch64-linux-gnu x86_64-linux-musl aarch64-linux-musl x86_64-darwin arm64-darwin x64-mingw-ucrt
+].freeze
+NATIVE_RUBIES = ['~> 3.3', '~> 4.0.0'].freeze
+VENDORED_NOTICES = 'VENDORED-NOTICES.txt'.freeze
+
 Rake::ExtensionTask.new('net_ssh_ext') do |ext|
   ext.ext_dir = 'ext/net_ssh_ext'
   ext.lib_dir = 'lib/net/ssh/ext'
+  ext.gem_spec = Gem::Specification.load('net-ssh-ext.gemspec')
+  ext.cross_compile = true
+  ext.cross_platform = NATIVE_PLATFORMS
+  ext.cross_compiling do |spec|
+    spec.files.reject! { |file| file.start_with?('ext/') && file !~ /LICENCE/ }
+    spec.files << VENDORED_NOTICES
+  end
+end
+
+# Native gems ship no sources, so they carry the licence headers of the code compiled into them.
+file VENDORED_NOTICES => FileList['ext/net_ssh_ext/vendor/openssh/**/*.{c,h}'].exclude(%r{/regress/}) do |t|
+  File.binwrite(t.name, t.prerequisites.map { |path| "#{File.basename(path)}:\n\n#{File.binread(path)[/\A.*?(?=^#)/m]}" }.join("\n"))
+end
+
+namespace :native do
+  NATIVE_PLATFORMS.each do |platform|
+    desc "Build the #{platform} gem in a rake-compiler-dock container"
+    task "dock:#{platform}" do
+      require 'rake_compiler_dock'
+      rubies = RakeCompilerDock.ruby_cc_version(*NATIVE_RUBIES)
+      RakeCompilerDock.sh "rake native:#{platform} gem RUBY_CC_VERSION=#{rubies}", platform: platform
+    end
+  end
 end
 
 Rake::TestTask.new(:test) do |t|
