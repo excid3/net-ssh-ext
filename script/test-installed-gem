@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# Installs net-ssh-ext from a gem server, checks which gem was chosen and runs the ML-KEM tests against it.
+#   script/test-installed-gem http://127.0.0.1:8808 x86_64-linux-gnu
+#   script/test-installed-gem http://127.0.0.1:8808 ruby [--platform ruby]
+require 'rbconfig'
+
+source, expected_platform, *install_options = ARGV.slice!(0..-1)
+precompiled = expected_platform != 'ruby'
+
+if precompiled
+  compilers = %w[cc gcc clang make].select { |tool| ENV['PATH'].split(':').any? { |dir| File.executable?(File.join(dir, tool)) } }
+  abort "#{compilers.join(', ')} found: not a compiler-free system" if ENV['EXPECT_NO_COMPILER'] && compilers.any?
+  ENV['MAKE'] = 'make-must-not-run'
+end
+
+gem_command = [RbConfig.ruby, '-S', 'gem']
+system(*gem_command, 'install', 'net-ssh-ext', '--no-document', '--clear-sources', '--source', source, *install_options) ||
+  abort('gem install failed')
+Gem::Specification.reset
+
+spec = Gem::Specification.find_by_name('net-ssh-ext')
+abort "installed #{spec.full_name}, expected platform #{expected_platform}" unless spec.platform.to_s == expected_platform
+abort "#{spec.full_name} has extensions to build" if precompiled && spec.extensions.any?
+
+ENV['NET_SSH_EXT_TEST_INSTALLED_GEM'] = '1'
+require 'net/ssh/ext'
+loaded = $LOADED_FEATURES.grep(%r{/net_ssh_ext\.(so|bundle)\z})
+relative = precompiled ? "net/ssh/ext/#{RUBY_VERSION[/\A\d+\.\d+/]}/net_ssh_ext" : 'net/ssh/ext/net_ssh_ext'
+roots = spec.full_require_paths.map { |dir| File.realpath(dir) }
+unless loaded.size == 1 && roots.any? { |dir| File.realpath(loaded[0]).start_with?("#{dir}/#{relative}.") }
+  abort "loaded #{loaded.inspect}, expected #{relative} under #{roots.inspect}"
+end
+puts "#{RUBY_DESCRIPTION}: #{spec.full_name}, #{loaded[0]}"
+
+$LOAD_PATH.unshift File.expand_path('../test', __dir__)
+require 'test_mlkem768'

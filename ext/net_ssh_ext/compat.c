@@ -2,9 +2,21 @@
 #include "includes.h"
 #include "log.h"
 
+#include <limits.h>
 #include <stdio.h>
 
-#ifdef arc4random_buf
+#if defined(_WIN32)
+#include <windows.h>
+#include <bcrypt.h>
+
+void
+net_ssh_ext_random_buf(void *buf, size_t len)
+{
+	if (len > ULONG_MAX || !BCRYPT_SUCCESS(BCryptGenRandom(NULL, buf,
+	    (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG)))
+		net_ssh_ext_fatal("BCryptGenRandom failed");
+}
+#elif defined(arc4random_buf)
 #include <errno.h>
 #include <sys/random.h>
 

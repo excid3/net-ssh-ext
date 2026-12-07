@@ -1,0 +1,162 @@
+# Installs the gems of an artifact from a gem server on each platform and runs the ML-KEM tests. net-ssh-release calls this too.
+name: Test gems
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "net-ssh-ext commit to take the tests from"
+        required: true
+        type: string
+      artifact:
+        description: "Artifact of this run with the gems"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    name: gem server
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: net-ssh/net-ssh-ext
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: site/gems
+      - run: script/check-gems site/gems
+      - run: gem install --no-document rubygems-generate_index -v 1.2.0
+      - run: gem generate_index --directory site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gem-server
+          path: site/
+          retention-days: 1
+
+  linux:
+    name: ${{ matrix.cpu }}-linux-${{ matrix.libc.name }} ruby ${{ matrix.ruby }}
+    needs: index
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x86_64, aarch64]
+        libc: [{ name: gnu, image: slim }, { name: musl, image: alpine }]
+        ruby: ['3.3', '3.4', '4.0']
+    runs-on: ${{ matrix.cpu == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: net-ssh/net-ssh-ext
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gem-server
+          path: site/
+      - run: |
+          python3 -m http.server 8808 --bind 127.0.0.1 --directory site > server.log 2>&1 &
+          curl -sSf --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8808/versions
+          docker run --rm --network host -v "$PWD:/repo:ro" -e EXPECT_NO_COMPILER=1 ruby:${{ matrix.ruby }}-${{ matrix.libc.image }} \
+            ruby /repo/script/test-installed-gem http://127.0.0.1:8808 ${{ matrix.cpu }}-linux-${{ matrix.libc.name }}
+
+  macos-windows:
+    name: ${{ matrix.target.platform }} ruby ${{ matrix.ruby }}
+    needs: index
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { platform: x86_64-darwin, os: macos-15-intel, python: python3 }
+          - { platform: arm64-darwin, os: macos-15, python: python3 }
+          - { platform: x64-mingw-ucrt, os: windows-2025, python: python }
+        ruby: ['3.3', '3.4', '4.0']
+    runs-on: ${{ matrix.target.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: net-ssh/net-ssh-ext
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gem-server
+          path: site/
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - shell: bash
+        run: |
+          ${{ matrix.target.python }} -m http.server 8808 --bind 127.0.0.1 --directory site > server.log 2>&1 &
+          curl -sSf --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8808/versions
+          ruby script/test-installed-gem http://127.0.0.1:8808 ${{ matrix.target.platform }}
+
+  source-linux:
+    name: source gem, ${{ matrix.image }} ${{ matrix.options }}
+    needs: index
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ruby:2.6
+            options: --platform ruby
+          - image: ruby:2.7
+            setup: gem update --system 3.3.27
+          - image: ruby:3.2
+          - image: ruby:3.2-alpine
+            setup: apk add --no-cache build-base
+          - image: ruby:4.0
+            options: --platform ruby
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: net-ssh/net-ssh-ext
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gem-server
+          path: site/
+      - run: |
+          python3 -m http.server 8808 --bind 127.0.0.1 --directory site > server.log 2>&1 &
+          curl -sSf --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8808/versions
+          docker run --rm --network host -v "$PWD:/repo:ro" ${{ matrix.image }} \
+            sh -c '${{ matrix.setup || 'true' }} && ruby /repo/script/test-installed-gem http://127.0.0.1:8808 ruby ${{ matrix.options }}'
+
+  source-macos-windows:
+    name: source gem, ${{ matrix.target.os }} ruby 3.2
+    needs: index
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { os: macos-15, python: python3 }
+          - { os: windows-2025, python: python }
+    runs-on: ${{ matrix.target.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: net-ssh/net-ssh-ext
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gem-server
+          path: site/
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+      - shell: bash
+        run: |
+          ${{ matrix.target.python }} -m http.server 8808 --bind 127.0.0.1 --directory site > server.log 2>&1 &
+          curl -sSf --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8808/versions
+          ruby script/test-installed-gem http://127.0.0.1:8808 ruby

@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+# Checks that a directory holds exactly the gems of one release, packaged as intended.
+require 'rubygems/package'
+
+platforms = File.read(File.expand_path('../Rakefile', __dir__))[/NATIVE_PLATFORMS = %w\[(.*?)\]/m, 1].split
+specs = Dir[File.join(ARGV.fetch(0), '*.gem')].sort.map do |path|
+  package = Gem::Package.new(path)
+  puts format('%-45s %7d bytes  ruby %s', File.basename(path), File.size(path), package.spec.required_ruby_version)
+  package.verify
+  package.spec
+end
+
+abort "versions: #{specs.map(&:version).uniq.join(', ')}" unless specs.map(&:version).uniq.size == 1
+missing_or_extra = (specs.map { |spec| spec.platform.to_s } - ['ruby', *platforms]) + (['ruby', *platforms] - specs.map { |spec| spec.platform.to_s })
+abort "unexpected or missing platforms: #{missing_or_extra.join(', ')}" if missing_or_extra.any? || specs.size != platforms.size + 1
+
+native = specs.reject { |spec| spec.platform.to_s == 'ruby' }
+native.each do |spec|
+  abis = spec.files.grep(%r{\Alib/.*/(\d+\.\d+)/net_ssh_ext\.(so|bundle)\z}) { $1 }
+  abort "#{spec.full_name}: extensions for #{abis.inspect}" unless abis.sort == %w[3.3 3.4 4.0]
+  abort "#{spec.full_name}: has sources or extensions" if spec.extensions.any? || spec.files.grep(/\.[ch]\z/).any?
+  abort "#{spec.full_name}: ruby #{spec.required_ruby_version}" unless spec.required_ruby_version == Gem::Requirement.new('>= 3.3', '< 4.1.dev')
+end
