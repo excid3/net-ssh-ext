@@ -1,7 +1,7 @@
 /* Compiles the vendored OpenSSH sntrup761 source against the shims in compat/. */
 #include "crypto_api.h"
 
-/* Its 64-bit helpers return int on purpose; OpenSSH builds it without -Wshorten-64-to-32 */
+/* It narrows 64-bit values on purpose; OpenSSH builds it without -Wshorten-64-to-32 */
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wshorten-64-to-32"
 #endif

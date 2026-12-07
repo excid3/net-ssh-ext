@@ -82,4 +82,5 @@ bundle exec rake compile test
 ## License
 
 MIT (see `LICENSE`), except the vendored OpenSSH files, which keep their own licences: ISC-style for
-OpenSSH's code, MIT for libcrux, public domain for the regress test.
+OpenSSH's code, MIT for libcrux, 3-clause BSD for `openbsd-compat/`, public domain for
+`sntrup761.c` and the regress test.

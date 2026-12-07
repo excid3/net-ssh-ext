@@ -12,8 +12,9 @@ Gem::Specification.new do |spec|
   end
 
   spec.summary = 'Optional native extension for net-ssh: post-quantum and other crypto primitives from OpenSSH'
-  spec.description = 'Native code that net-ssh uses when installed: ML-KEM-768 for the mlkem768x25519-sha256 ' \
-                     'key exchange, built from unmodified OpenSSH sources without OpenSSL.'
+  spec.description = 'Native code that net-ssh uses when installed: ML-KEM-768 and sntrup761 for the ' \
+                     'mlkem768x25519-sha256 and sntrup761x25519-sha512 key exchanges, built from unmodified ' \
+                     'OpenSSH sources without OpenSSL.'
   spec.homepage = 'https://github.com/net-ssh/net-ssh-ext'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 2.6'
