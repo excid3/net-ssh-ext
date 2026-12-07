@@ -1,6 +1,6 @@
 === Unreleased
 
-* Read the converted string when an argument is converted with to_str, not the original object's memory [excid3]
+* Fix reading the wrong memory when an argument isn't a String but responds to to_str [excid3]
 
 === 0.1.0 / 05 Dec 2026
 

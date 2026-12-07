@@ -52,6 +52,9 @@ class TestMLKEM768 < Minitest::Test
 
     seed = "\x01".b * MLKEM768::KEYPAIR_SEED_BYTES
     assert_equal MLKEM768::KeyPair.from_seed(seed).public_key, MLKEM768::KeyPair.from_seed(StringLike.new(seed)).public_key
+
+    enc_seed = "\x02".b * MLKEM768::ENCAPSULATION_SEED_BYTES
+    assert_equal MLKEM768.encapsulate_with_seed(key.public_key, enc_seed), MLKEM768.encapsulate_with_seed(key.public_key, StringLike.new(enc_seed))
   end
 
   def test_rejects_public_key_with_out_of_range_coefficients
