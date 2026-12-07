@@ -1,4 +1,4 @@
-require 'net/ssh/ext/net_ssh_ext'
+require 'net/ssh/ext/native'
 
 module Net
   module SSH

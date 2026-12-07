@@ -1,4 +1,4 @@
-# Installs the gems of an artifact from a gem server on each platform and runs the ML-KEM tests. net-ssh-release calls this too.
+# Installs the gems of an artifact from a gem server on each platform and runs the ML-KEM and sntrup761 tests. net-ssh-release calls this too.
 name: Test gems
 
 on:

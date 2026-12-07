@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Installs net-ssh-ext from a gem server, checks which gem was chosen and runs the ML-KEM tests against it.
+# Installs net-ssh-ext from a gem server, checks which gem was chosen and runs the ML-KEM and sntrup761 tests against it.
 #   script/test-installed-gem http://127.0.0.1:8808 x86_64-linux-gnu
 #   script/test-installed-gem http://127.0.0.1:8808 ruby [--platform ruby]
 require 'rbconfig'
@@ -34,3 +34,4 @@ puts "#{RUBY_DESCRIPTION}: #{spec.full_name}, #{loaded[0]}"
 
 $LOAD_PATH.unshift File.expand_path('../test', __dir__)
 require 'test_mlkem768'
+require 'test_sntrup761'
