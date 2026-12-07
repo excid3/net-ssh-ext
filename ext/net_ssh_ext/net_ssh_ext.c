@@ -2,10 +2,7 @@
 
 VALUE mNetSSHExt;
 
-/*
- * Converts *str with to_str in place, so the caller reads the converted
- * string's bytes, and checks its length.
- */
+/* Converts *str in place with to_str, then checks its length. */
 void
 net_ssh_ext_check_length(VALUE *str, long expected, const char *what)
 {
