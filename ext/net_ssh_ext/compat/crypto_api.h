@@ -26,8 +26,6 @@ typedef uint64_t crypto_uint64;
 
 #define randombytes(buf, buf_len) arc4random_buf((buf), (buf_len))
 
-#define crypto_hash_sha512_BYTES 64U
-
 static inline int
 crypto_hash_sha512(unsigned char *out, const unsigned char *in,
     unsigned long long inlen)

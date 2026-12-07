@@ -1,3 +1,5 @@
+require 'net/ssh/ext/net_ssh_ext'
+
 module Net
   module SSH
     module Ext

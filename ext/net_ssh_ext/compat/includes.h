@@ -28,7 +28,7 @@
 #define USE_SNTRUP761X25519 1
 
 /* For openbsd-compat/sha2.c, which marks its functions for OpenBSD's libc */
-#define DEF_WEAK(x)
+#define DEF_WEAK(x) void __ssh_compat_weak_##x(void)
 #if !defined(__OpenBSD__)
 #define __bounded__(x, y, z)
 #endif

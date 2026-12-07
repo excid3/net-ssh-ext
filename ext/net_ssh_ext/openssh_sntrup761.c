@@ -1,5 +1,4 @@
 /* Compiles the vendored OpenSSH sntrup761 source against the shims in compat/. */
-#include "includes.h"
 #include "crypto_api.h"
 
 /* Its 64-bit helpers return int on purpose; OpenSSH builds it without -Wshorten-64-to-32 */

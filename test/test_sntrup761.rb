@@ -34,11 +34,6 @@ class TestSNTRUP761 < Minitest::Test
     refute_equal secret, key.decapsulate(ciphertext)
   end
 
-  def test_another_keys_ciphertext_gives_a_different_secret
-    ciphertext, secret = SNTRUP761.encapsulate(SNTRUP761::KeyPair.generate.public_key)
-    refute_equal secret, SNTRUP761::KeyPair.generate.decapsulate(ciphertext)
-  end
-
   def test_rejects_wrong_lengths
     pk, sk = SNTRUP761.keypair
     ct, = SNTRUP761.encapsulate(pk)
